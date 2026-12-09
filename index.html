@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173b35">
+<meta name="application-name" content="Marvin &amp; Ianna Budhet Planner">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budhet Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<title>Marvin &amp; Ianna Budhet Planner</title>
+<style>
+:root{--ink:#18312d;--muted:#687b76;--bg:#f3f7f5;--card:#fff;--line:#dce7e2;--green:#1e6b55;--pale:#e8f3ee;--gold:#f4edda;--red:#a33b3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(120deg,#173b35,#276c57);color:#fff;padding:24px 18px 28px}
+.wrap{max-width:1050px;margin:auto;padding:0 16px}h1{font-size:clamp(24px,5vw,34px);margin:0 0 5px}header p{margin:0;color:#dcebe5}
+main{padding:18px 0 50px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 16px}
+button,.filebtn{border:0;border-radius:10px;padding:10px 14px;font-weight:650;background:var(--green);color:white;cursor:pointer;font-size:14px}
+button.secondary,.filebtn.secondary{background:#e5eee9;color:var(--ink)}button.danger{background:#f8e8e8;color:var(--red)}
+input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:white;min-width:0;width:100%}
+input[type=number]{text-align:right}.monthrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}.monthrow input{max-width:190px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 2px 10px #193b3010;min-width:0}
+.span12{grid-column:span 12}.span6{grid-column:span 6}.span4{grid-column:span 4}
+h2{font-size:18px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:-6px 0 12px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:var(--pale);border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:clamp(18px,3vw,24px);display:block;margin-top:4px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{font-size:12px;color:var(--muted);font-weight:650}td.amount,th.amount{text-align:right;width:130px}td.actions{width:38px;text-align:right}td input{padding:7px}td.amount input{max-width:125px;margin-left:auto}
+.addrow{margin-top:10px}.totalrow td{font-weight:750;border-bottom:0;padding-top:12px}.note{background:var(--gold);border-radius:10px;padding:11px 12px;font-size:13px;margin-top:12px}
+.pill{display:inline-block;border-radius:999px;padding:4px 8px;background:#e8f3ee;color:#245744;font-size:12px;font-weight:700}
+.person{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.person strong{font-size:16px}
+.empty{color:var(--muted);font-size:13px;padding:10px 0}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+@media(max-width:700px){.span6,.span4{grid-column:span 12}.metrics{grid-template-columns:repeat(2,1fr)}.card{padding:13px}th,td{padding:7px 3px}td.amount{width:112px}}
+@media print{.toolbar,.addrow,.actions,button,.filebtn{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}header{background:#fff;color:#18312d;border-bottom:2px solid #18312d}header p{color:#52645e}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Marvin &amp; Ianna Budhet Planner</h1><p>Monthly income, expenses, personal debit-card spending and actual savings</p></div></header>
+<main class="wrap">
+<div class="toolbar">
+<button onclick="addMonth()">＋ Add month</button>
+<button class="secondary" onclick="exportData()">Export</button>
+<label class="filebtn secondary">Import<input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(event)"></label>
+<button class="secondary" onclick="window.print()">Save / Print PDF</button>
+</div>
+<div class="monthrow"><label for="monthSelect"><b>Budget month</b></label><select id="monthSelect" onchange="switchMonth(this.value)" style="max-width:220px"></select><span class="pill">Shared planner</span></div>
+<div class="grid">
+<section class="card span12">
+<h2>Monthly overview</h2>
+<div class="metrics">
+<div class="metric"><small>Total income</small><strong id="mIncome">$0.00</strong></div>
+<div class="metric"><small>Expenses</small><strong id="mExpenses">$0.00</strong></div>
+<div class="metric"><small>Personal debit-card allocations</small><strong id="mSpending">$0.00</strong></div>
+<div class="metric"><small>Unallocated balance</small><strong id="mRemaining">$0.00</strong></div>
+</div>
+</section>
+<section class="card span6">
+<h2>Income</h2><p class="sub">Edit income names and amounts as needed.</p>
+<table><thead><tr><th>Income source</th><th class="amount">Amount (EC$)</th><th class="actions"></th></tr></thead><tbody id="incomeRows"></tbody><tfoot><tr class="totalrow"><td>Total income</td><td class="amount" id="incomeTotal">$0.00</td><td></td></tr></tfoot></table>
+<button class="secondary addrow" onclick="addRow('income')">＋ Add income</button>
+</section>
+<section class="card span6">
+<h2>Monthly expenses</h2><p class="sub">Regular bills and spending costs.</p>
+<table><thead><tr><th>Expense</th><th class="amount">Amount (EC$)</th><th class="actions"></th></tr></thead><tbody id="expenseRows"></tbody><tfoot><tr class="totalrow"><td>Total expenses</td><td class="amount" id="expenseTotal">$0.00</td><td></td></tr></tfoot></table>
+<button class="secondary addrow" onclick="addRow('expenses')">＋ Add expense</button>
+</section>
+<section class="card span12">
+<h2>Personal spending allocations — debit cards</h2>
+<p class="sub">These are personal spending allocations, not savings deposits.</p>
+<div class="grid">
+<div class="card span6" style="background:#f7fbf8;box-shadow:none">
+<div class="person"><strong>Ianna</strong><span class="pill">BOSL debit card</span></div>
+<table><tbody><tr><td>BOSL personal spending allocation</td><td class="amount"><input type="number" min="0" step="0.01" data-list="spending" data-index="0" aria-label="Ianna BOSL debit card allocation"></td></tr></tbody></table>
+</div>
+<div class="card span6" style="background:#f7fbf8;box-shadow:none">
+<div class="person"><strong>Marvin</strong><span class="pill">CIBC debit card</span></div>
+<table><tbody><tr><td>CIBC personal spending allocation</td><td class="amount"><input type="number" min="0" step="0.01" data-list="spending" data-index="1" aria-label="Marvin CIBC debit card allocation"></td></tr></tbody></table>
+</div>
+</div>
+<div class="note"><b>December 2026:</b> EC$1,000 goes to Ianna's BOSL debit card and EC$1,000 goes to Marvin's CIBC debit card. Both are personal spending money, not actual savings.</div>
+</section>
+<section class="card span12">
+<h2>Actual savings accounts</h2>
+<p class="sub">Use this section only for money genuinely being saved. BOSL and CIBC appear here as separate savings-account lines, distinct from the debit-card allocations above.</p>
+<table><thead><tr><th>Actual savings account</th><th class="amount">Deposit (EC$)</th><th class="actions"></th></tr></thead><tbody id="savingsRows"></tbody><tfoot><tr class="totalrow"><td>Total actual savings</td><td class="amount" id="savingsTotal">$0.00</td><td></td></tr></tfoot></table>
+<button class="secondary addrow" onclick="addRow('savings')">＋ Add savings account</button>
+</section>
+<section class="card span12">
+<h2>Monthly balance</h2>
+<div class="metrics">
+<div class="metric"><small>Income</small><strong id="bIncome">$0.00</strong></div>
+<div class="metric"><small>Expenses</small><strong id="bExpenses">$0.00</strong></div>
+<div class="metric"><small>Debit-card allocations + savings</small><strong id="bAllocations">$0.00</strong></div>
+<div class="metric"><small>Remaining / (Over budget)</small><strong id="bRemaining">$0.00</strong></div>
+</div>
+<div class="note">Remaining balance = income − expenses − personal debit-card allocations − actual savings deposits. A negative amount means the budget is over-allocated.</div>
+</section>
+</div>
+<footer>Changes are saved automatically on this device. Use Export to send the latest budget to the other person.</footer>
+</main>
+<script>
+const KEY='marvin_ianna_budget_planner_v3';
+const initial={
+"2026-12":{income:[{name:"Monthly income",amount:9500}],expenses:[{name:"Lawyer",amount:500},{name:"Rent",amount:900},{name:"Gas / Bills",amount:800},{name:"Shopping",amount:1600}],spending:[1000,1000],savings:[{name:"BOSL — actual savings",amount:0},{name:"CIBC — actual savings",amount:0},{name:"Farmers Co-operative Credit Union",amount:3700},{name:"Laborie Credit Union",amount:0}]}
+};
+let data=load(),current=Object.keys(data).sort().at(-1)||"2026-12";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(initial)}catch(e){return structuredClone(initial)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function money(n){return new Intl.NumberFormat('en-AG',{style:'currency',currency:'XCD'}).format(Number(n)||0)}
+function sum(a){return a.reduce((s,x)=>s+(Number(x.amount)||0),0)}
+function monthName(k){let [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})}
+function switchMonth(k){current=k;render()}
+function addMonth(){let k=prompt('Enter month as YYYY-MM (for example 2027-01):');if(!k||!/^\d{4}-(0[1-9]|1[0-2])$/.test(k))return alert('Please use YYYY-MM.');if(!data[k])data[k]={income:[],expenses:[],spending:[0,0],savings:[{name:'BOSL — actual savings',amount:0},{name:'CIBC — actual savings',amount:0},{name:'Farmers Co-operative Credit Union',amount:0},{name:'Laborie Credit Union',amount:0}]};current=k;save()}
+function rowHTML(type,item,i){return `<tr><td><input value="${esc(item.name)}" aria-label="${type} name" onchange="editName('${type}',${i},this.value)"></td><td class="amount"><input type="number" min="0" step="0.01" value="${Number(item.amount)||0}" onchange="editAmount('${type}',${i},this.value)" aria-label="${type} amount"></td><td class="actions"><button class="danger" title="Remove row" onclick="removeRow('${type}',${i})">×</button></td></tr>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function editName(t,i,v){data[current][t][i].name=v;save()}
+function editAmount(t,i,v){data[current][t][i].amount=Math.max(0,Number(v)||0);save()}
+function addRow(t){let n=prompt(t==='income'?'Income source name?':t==='expenses'?'Expense name?':'Savings account name?');if(!n)return;data[current][t].push({name:n,amount:0});save()}
+function removeRow(t,i){if(confirm('Remove this row?')){data[current][t].splice(i,1);save()}}
+function render(){
+let d=data[current];if(!d)return;
+let sel=document.getElementById('monthSelect');sel.innerHTML=Object.keys(data).sort().map(k=>`<option value="${k}" ${k===current?'selected':''}>${monthName(k)}</option>`).join('');
+['income','expenses','savings'].forEach(t=>document.getElementById(t==='income'?'incomeRows':t==='expenses'?'expenseRows':'savingsRows').innerHTML=d[t].map((x,i)=>rowHTML(t,x,i)).join(''));
+document.querySelectorAll('[data-list="spending"]').forEach((el)=>{let i=Number(el.dataset.index);el.value=Number(d.spending[i])||0;el.onchange=()=>{d.spending[i]=Math.max(0,Number(el.value)||0);save()}});
+let inc=sum(d.income),exp=sum(d.expenses),sp=d.spending.reduce((a,b)=>a+(Number(b)||0),0),sav=sum(d.savings),remain=inc-exp-sp-sav;
+document.getElementById('incomeTotal').textContent=money(inc);document.getElementById('expenseTotal').textContent=money(exp);document.getElementById('savingsTotal').textContent=money(sav);
+[['mIncome',inc],['mExpenses',exp],['mSpending',sp],['mRemaining',inc-exp-sp],['bIncome',inc],['bExpenses',exp],['bAllocations',sp+sav],['bRemaining',remain]].forEach(([id,v])=>document.getElementById(id).textContent=money(v));
+}
+function exportData(){let blob=new Blob([JSON.stringify({app:'Marvin & Ianna Budget Planner',version:3,data},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Marvin-Ianna-Budget-Backup.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let obj=JSON.parse(r.result),incoming=obj.data||obj;if(!incoming||typeof incoming!=='object')throw Error();if(!confirm('Import this backup? Matching months will be replaced; other months will be kept.'))return;Object.entries(incoming).forEach(([k,v])=>{if(v&&Array.isArray(v.income)&&Array.isArray(v.expenses)&&Array.isArray(v.savings)){v.spending=Array.isArray(v.spending)?v.spending:[0,0];data[k]=v}});current=Object.keys(data).sort().at(-1);save();alert('Backup imported successfully.')}catch(err){alert('Could not read that backup file.')}e.target.value=''};r.readAsText(f)}
+render();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./service-worker.js').catch(function (err) {
+      console.error('Service worker registration failed', err);
+    });
+  });
+}
+</script>
+
+</body></html>
